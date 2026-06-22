@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+
+# Env
+.env
+.env.local
+
+# SQLite database
+server/data/*.db
+server/data/*.db-journal
+
+# Uploads (back these up separately — see README)
+server/uploads/products/*
+server/uploads/combos/*
+server/uploads/banners/*
+!server/uploads/products/.gitkeep
+!server/uploads/combos/.gitkeep
+!server/uploads/banners/.gitkeep
