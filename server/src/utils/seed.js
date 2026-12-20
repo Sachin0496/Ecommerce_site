@@ -172,26 +172,43 @@ const COMBOS = [
 ];
 
 async function main() {
-  console.log('[seed] starting…');
+  const args = process.argv.slice(2);
+  if (args.length && (args.length !== 1 || args[0] !== '--admin-only')) {
+    throw new Error('Usage: node src/utils/seed.js [--admin-only]');
+  }
+  const password = process.env.ADMIN_PASSWORD || '';
+  if (password.trim().length < 12 || password === 'ChangeMe!2024' || Buffer.byteLength(password) > 72) {
+    throw new Error('Set ADMIN_PASSWORD to at least 12 characters and at most 72 UTF-8 bytes.');
+  }
+  const admin = {
+    email: env.admin.email.trim().toLowerCase(),
+    username: env.admin.username.trim(),
+    passwordHash: await bcrypt.hash(password, 12),
+  };
+  if (!admin.email || !admin.username) throw new Error('Set an admin email and username.');
 
-  // 1) Admin (single account) — upsert by email.
-  const passwordHash = await bcrypt.hash(env.admin.password, 12);
-  await prisma.admin.upsert({
-    where: { email: env.admin.email },
-    update: { username: env.admin.username, passwordHash },
-    create: {
-      email: env.admin.email,
-      username: env.admin.username,
-      passwordHash,
-    },
+  await prisma.$transaction(async (db) => {
+    const accounts = await db.admin.findMany({ select: { id: true }, take: 2 });
+    if (args[0] === '--admin-only') {
+      if (accounts.length > 1) throw new Error('Multiple admins exist. No credentials changed.');
+      if (accounts.length) await db.admin.update({ where: { id: accounts[0].id }, data: admin });
+      else await db.admin.create({ data: admin });
+      return;
+    }
+
+    if (accounts.length || await db.product.count() || await db.combo.count() ||
+        await db.websiteSettings.count() || await db.order.count()) {
+      throw new Error('Database already populated. Use --admin-only to update the single login.');
+    }
+    await db.admin.create({ data: admin });
+    await createCatalogue(db);
   });
-  console.log(`[seed] admin ready: ${env.admin.email}`);
+  console.log('[seed] setup complete');
+}
 
-  // 2) Website settings (id = 1)
-  await prisma.websiteSettings.upsert({
-    where: { id: 1 },
-    update: {},
-    create: {
+async function createCatalogue(db) {
+  await db.websiteSettings.create({
+    data: {
       id: 1,
       whatsappNumber: env.whatsappNumber || '919999999999',
       phoneNumber: '+91 99999 99999',
@@ -210,15 +227,6 @@ async function main() {
         'Retail, wholesale, dealer and bulk orders welcome. Reach us on WhatsApp for availability and trade pricing.',
     },
   });
-  console.log('[seed] settings ready');
-
-  // 3) Reset catalogue for a clean, idempotent seed (orders preserved).
-  await prisma.comboItem.deleteMany();
-  await prisma.combo.deleteMany();
-  await prisma.productImage.deleteMany();
-  await prisma.productVariant.deleteMany();
-  await prisma.product.deleteMany();
-
   const productBySlug = {};
 
   for (let i = 0; i < PRODUCTS.length; i++) {
@@ -235,7 +243,7 @@ async function main() {
       }
     }
 
-    const created = await prisma.product.create({
+    const created = await db.product.create({
       data: {
         name: p.name,
         slug,
@@ -267,7 +275,7 @@ async function main() {
       .filter(Boolean)
       .map((prod) => ({ productId: prod.id, quantity: 1 }));
 
-    await prisma.combo.create({
+    await db.combo.create({
       data: {
         title: c.title,
         slug,
@@ -282,13 +290,11 @@ async function main() {
     });
   }
   console.log(`[seed] ${COMBOS.length} combos created`);
-
-  console.log('[seed] done ✓');
 }
 
 main()
   .catch((e) => {
-    console.error('[seed] failed:', e);
+    console.error('[seed] failed:', e.code ? 'Check the database and upload directory.' : e.message);
     process.exitCode = 1;
   })
   .finally(async () => {

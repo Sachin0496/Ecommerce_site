@@ -7,11 +7,13 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "test": "node --test",
     "migrate": "prisma migrate deploy",
     "migrate:dev": "prisma migrate dev",
     "generate": "prisma generate",
     "seed": "node src/utils/seed.js",
-    "studio": "prisma studio"
+    "studio": "prisma studio",
+    "test:admin-ui": "node scripts/admin-smoke.mjs"
   },
   "prisma": {
     "schema": "prisma/schema.prisma"
@@ -31,6 +33,7 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "playwright-core": "1.66.1",
     "prisma": "^6.1.0"
   }
 }
