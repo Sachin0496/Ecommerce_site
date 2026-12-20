@@ -18,3 +18,12 @@ server/uploads/banners/*
 !server/uploads/products/.gitkeep
 !server/uploads/combos/.gitkeep
 !server/uploads/banners/.gitkeep
+
+# Prisma resolves file: URLs relative to the schema, including local WAL files.
+server/prisma/data/*.db*
+server/.tmp/
+client/.tmp/
+server/uploads/*
+!server/uploads/products/
+!server/uploads/combos/
+!server/uploads/banners/

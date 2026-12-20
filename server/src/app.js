@@ -13,7 +13,6 @@ import { notFound, errorHandler } from './middleware/error.js';
 
 export function createApp() {
   const app = express();
-  app.set('trust proxy', 1);
 
   // Security headers. Disable CSP default that would block cross-origin images
   // in dev; configure a sensible cross-origin resource policy for /uploads.
@@ -26,8 +25,7 @@ export function createApp() {
 
   app.use(
     cors({
-      origin: env.isProd ? true : env.clientOrigin,
-      credentials: true,
+      origin: env.isProd ? false : env.clientOrigin,
     })
   );
 

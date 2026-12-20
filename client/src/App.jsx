@@ -4,6 +4,7 @@ import Layout from './components/layout/Layout.jsx';
 import PageLoader from './components/common/PageLoader.jsx';
 
 // Route-level code splitting — each page is its own chunk.
+const Admin = lazy(() => import('./pages/admin/Admin.jsx'));
 const Home = lazy(() => import('./pages/public/Home.jsx'));
 const Products = lazy(() => import('./pages/public/Products.jsx'));
 const ProductDetail = lazy(() => import('./pages/public/ProductDetail.jsx'));
@@ -19,6 +20,7 @@ export default function App() {
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
+        <Route path="admin" element={<Admin />} />
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="products" element={<Products />} />
